@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "m",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-18",
+  "keep_vars": true,
+  "assets": {
+    "directory": "./web",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "m",
+      // Placeholder for local development. Replace with the real ID after
+      // `wrangler d1 create m` in the oqzl.net Cloudflare account (deploy phase).
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "previews": {}
+}
