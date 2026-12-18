@@ -18,5 +18,20 @@
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
-  "previews": {}
+  "previews": {},
+  "env": {
+    "beta": {
+      "name": "m-beta",
+      "routes": [
+        { "pattern": "m-beta.oqzl.net", "custom_domain": true }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "m-beta",
+          "database_id": "c2f1f7a5-a37d-42c9-97e6-153de5a22292"
+        }
+      ]
+    }
+  }
 }
