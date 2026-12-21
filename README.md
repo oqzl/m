@@ -52,3 +52,9 @@ npm run dev
 - No secrets live in this repository
 
 © 2026 M (M is for mutter)
+
+## API (R1)
+
+- `GET /api/mutts` — unchanged v0: full list (max 200), newest first. Paging is opt-in via `?limit=&before=`.
+- `GET /api/v1/mutts` — same shape, paged: default 50, max 200. Next cursor is in the `x-next-before` response header (absent on the last page). Pass it as `?before=<id>`.
+- Each mutt gains an additive `id` (26-char ULID-format, sortable): 10 chars of `ts` + 16 chars of the row id. No schema change or backfill needed.
