@@ -60,9 +60,21 @@
     }).join("");
   }
 
+  var TIMEOUT_MS = 10000;
+  function fetchT(url, opts) {
+    var ctl = new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, TIMEOUT_MS);
+    opts = opts || {};
+    opts.signal = ctl.signal;
+    return fetch(url, opts).then(
+      function (r) { clearTimeout(t); return r; },
+      function (e) { clearTimeout(t); throw e; }
+    );
+  }
+
   function loadMutts() {
     setStatus("Loading\u2026");
-    fetch("/api/mutts")
+    fetchT("/api/mutts")
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
@@ -96,7 +108,7 @@
       sending = true;
       composer.readOnly = true;
       setStatus("Sending\u2026");
-      fetch("/api/mutts", {
+      fetchT("/api/mutts", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name: n, body: body })
