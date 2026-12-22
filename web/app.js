@@ -61,24 +61,26 @@
   }
 
   var TIMEOUT_MS = 10000;
-  function fetchT(url, opts) {
+  // Timer stays armed through body consumption (r.json()) and is cleared in finally.
+  function fetchJsonT(url, opts) {
     var ctl = new AbortController();
     var t = setTimeout(function () { ctl.abort(); }, TIMEOUT_MS);
     opts = opts || {};
     opts.signal = ctl.signal;
-    return fetch(url, opts).then(
-      function (r) { clearTimeout(t); return r; },
-      function (e) { clearTimeout(t); throw e; }
-    );
-  }
-
-  function loadMutts() {
-    setStatus("Loading\u2026");
-    fetchT("/api/mutts")
+    return fetch(url, opts)
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       })
+      .then(
+        function (j) { clearTimeout(t); return j; },
+        function (e) { clearTimeout(t); throw e; }
+      );
+  }
+
+  function loadMutts() {
+    setStatus("Loading\u2026");
+    fetchJsonT("/api/mutts")
       .then(function (rows) {
         mutts = rows;
         loaded = true;
@@ -108,15 +110,11 @@
       sending = true;
       composer.readOnly = true;
       setStatus("Sending\u2026");
-      fetchT("/api/mutts", {
+      fetchJsonT("/api/mutts", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name: n, body: body })
       })
-        .then(function (r) {
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          return r.json();
-        })
         .then(function (created) {
           mutts.unshift(created);
           composer.value = "";
