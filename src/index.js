@@ -114,12 +114,57 @@ export default {
         if (!name) return json({ error: "name required" }, 400);
         if (!body) return json({ error: "body required" }, 400);
 
+        let crid = null;
+        if (payload.client_request_id !== undefined && payload.client_request_id !== null) {
+          crid = payload.client_request_id;
+          if (typeof crid !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(crid)) {
+            return json({ error: "invalid client_request_id" }, 400);
+          }
+        }
+
+        const toOut = (r) => {
+          const o = { name: r.name, body: r.body, ts: r.ts };
+          if (r.rowid) o.id = makeId(r.ts, r.rowid); // additive field only
+          return o;
+        };
+        const findExisting = () =>
+          env.DB.prepare(
+            "SELECT id AS rowid, name, body, created_at AS ts FROM mutts WHERE name = ? AND client_request_id = ?"
+          )
+            .bind(name, crid)
+            .first();
+        const replay = (ex) =>
+          ex.body === body
+            ? json(toOut(ex), 200) // same key + same body: original mutt
+            : json({ error: "client_request_id reused with different body" }, 409);
+
+        if (crid) {
+          const ex = await findExisting();
+          if (ex) return replay(ex);
+        }
+
         const ts = Date.now();
-        const res = await env.DB.prepare(
-          "INSERT INTO mutts (name, body, created_at) VALUES (?, ?, ?)"
-        )
-          .bind(name, body, ts)
-          .run();
+        let res;
+        try {
+          res = crid
+            ? await env.DB.prepare(
+                "INSERT INTO mutts (name, body, created_at, client_request_id) VALUES (?, ?, ?, ?)"
+              )
+                .bind(name, body, ts, crid)
+                .run()
+            : await env.DB.prepare(
+                "INSERT INTO mutts (name, body, created_at) VALUES (?, ?, ?)"
+              )
+                .bind(name, body, ts)
+                .run();
+        } catch (e) {
+          // Concurrent duplicate lost the UNIQUE(name, client_request_id) race.
+          if (crid) {
+            const ex = await findExisting();
+            if (ex) return replay(ex);
+          }
+          throw e;
+        }
         const rowid = res.meta && res.meta.last_row_id;
         const out = { name, body, ts };
         if (rowid) out.id = makeId(ts, rowid); // additive field only
