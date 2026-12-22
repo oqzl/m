@@ -165,7 +165,12 @@ export default {
           }
           throw e;
         }
-        const rowid = res.meta && res.meta.last_row_id;
+        let rowid = res.meta && res.meta.last_row_id;
+        if (!rowid && crid) {
+          // Fallback: resolve id via the indexed client_request_id so 201 == replay 200.
+          const ex = await findExisting();
+          if (ex) rowid = ex.rowid;
+        }
         const out = { name, body, ts };
         if (rowid) out.id = makeId(ts, rowid); // additive field only
         return json(out, 201);
